@@ -1,16 +1,17 @@
-"""A tired wallet rates its owner."""
+"""The controlled finally reviews the controller."""
 
 REVIEW = (
-    "★☆☆☆☆ Held together by one card and spite: he pries me open at "
-    "2 a.m. for sneakers, yet the gym membership I pay for hasn't "
-    "seen him since March."
+    "★★☆☆☆ He hoards 400 healing potions, dies to the first slime, "
+    "then blames lag — I've respawned so often the save file "
+    "greets me by name."
 )
 
 
-def verdict() -> str:
-    assert len(REVIEW) <= 199 and REVIEW.startswith("★")
+def review() -> str:
+    assert len(REVIEW) <= 199 and "\n" not in REVIEW
+    assert "potions" in REVIEW, "name the concrete player habit"
     return REVIEW
 
 
 if __name__ == "__main__":
-    print(verdict())
+    print(review())
