@@ -1,16 +1,16 @@
-"""The message typed, stared at, and deleted — finally sent."""
+"""One excuse, enterprise grade."""
 
-LINE = (
-    "Per my last email — the one you forwarded back to me at 11:47 p.m. "
-    "with 'thoughts?' and my own answer highlighted — I already did this "
-    "job; you're just cc'ing yourself into it."
+EXCUSE = (
+    "I wasn't printing hello world, I was building the platform it "
+    "deserves: 400 lines of config so we can A/B test the exclamation mark."
 )
 
 
-def main() -> None:
-    assert "\n" not in LINE and len(LINE) <= 200, "one line, 200 chars max"
-    print(LINE)
+def excuse() -> str:
+    # The joke only works if it stays one breath long.
+    assert "\n" not in EXCUSE and "400" in EXCUSE
+    return EXCUSE
 
 
 if __name__ == "__main__":
-    main()
+    print(excuse())
