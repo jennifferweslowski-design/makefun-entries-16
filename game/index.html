@@ -2,311 +2,284 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Lantern Maze — find the green door</title>
+<title>Ember Deck — a tiny roguelike deckbuilder</title>
 <style>
-  body { margin:0; background:#0d1420; color:#e8eef7; font-family:Georgia,serif;
+  body { margin:0; background:#171019; color:#f3e9dc; font-family:Georgia,serif;
          display:flex; flex-direction:column; align-items:center; }
-  h1 { margin:14px 0 2px; font-size:30px; letter-spacing:2px; color:#ffd98a; }
-  p.sub { margin:0 0 10px; color:#9fb4cc; font-style:italic; }
-  #wrap { display:flex; gap:14px; align-items:flex-start; }
-  canvas { background:#16202f; border:2px solid #35506e; border-radius:8px; }
-  #side { width:210px; background:#16202f; border:2px solid #35506e;
-          border-radius:8px; padding:12px; }
-  #side h2 { margin:0 0 8px; font-size:16px; color:#ffd98a; }
-  .stat { display:flex; justify-content:space-between; margin:5px 0;
-          font-family:monospace; font-size:15px; }
-  button { background:#24425f; color:#e8eef7; border:1px solid #4a7196;
-           border-radius:6px; padding:7px 10px; margin:3px 2px; cursor:pointer;
-           font-family:Georgia,serif; }
-  button:hover { background:#2f567c; }
-  button.on { background:#8a6a25; border-color:#ffd98a; }
-  #msg { min-height:44px; color:#bfe3c0; font-style:italic; }
-  .keys { color:#9fb4cc; font-size:13px; line-height:1.5; }
+  h1 { margin:12px 0 2px; font-size:30px; letter-spacing:2px; color:#ffb066; }
+  p.sub { margin:0 0 10px; color:#c4a68f; font-style:italic; }
+  #board { width:1060px; min-height:600px; background:#221626;
+           border:2px solid #5a3a52; border-radius:10px; padding:16px; }
+  #hud { display:flex; gap:22px; font-family:monospace; font-size:16px;
+         border-bottom:1px solid #5a3a52; padding-bottom:10px; }
+  #hud b { color:#ffb066; }
+  .foes { display:flex; gap:16px; justify-content:center; margin:22px 0; }
+  .foe { width:190px; text-align:center; background:#2e1c33; cursor:pointer;
+         border:2px solid #6b4560; border-radius:10px; padding:12px; }
+  .foe.sel { border-color:#ffd166; box-shadow:0 0 14px #ffd16666; }
+  .foe .face { font-size:56px; }
+  .bar { height:14px; background:#3a2438; border-radius:7px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:#d64545; }
+  .intent { color:#ffd166; font-family:monospace; }
+  #hand { display:flex; gap:12px; justify-content:center; margin-top:18px;
+          min-height:170px; }
+  .card { width:148px; height:190px; border-radius:10px; padding:10px;
+          background:linear-gradient(160deg,#3d2440,#2a1830);
+          border:2px solid #8a5a7d; cursor:pointer; position:relative; }
+  .card:hover { transform:translateY(-8px); }
+  .card.cant { opacity:.45; cursor:default; }
+  .card .cost { position:absolute; top:-10px; left:-10px; width:30px;
+    height:30px; border-radius:50%; background:#ffb066; color:#2a1830;
+    font-weight:bold; display:flex; align-items:center; justify-content:center; }
+  .card h3 { margin:8px 0 4px; font-size:17px; color:#ffd9a8; }
+  .card .kind { color:#c4a68f; font-size:12px; text-transform:uppercase; }
+  .card p { font-size:14px; line-height:1.45; }
+  .card .key { position:absolute; bottom:6px; right:10px; color:#c4a68f;
+               font-family:monospace; }
+  button { background:#4a2b45; color:#f3e9dc; border:1px solid #8a5a7d;
+           border-radius:6px; padding:8px 16px; cursor:pointer;
+           font-family:Georgia,serif; font-size:15px; }
+  button:hover { background:#5f3860; }
+  #msg { text-align:center; min-height:26px; color:#ffd9a8; font-style:italic; }
+  .map { display:flex; gap:8px; justify-content:center; margin:34px 0; }
+  .col { display:flex; flex-direction:column; gap:16px; justify-content:center; }
+  .node { width:74px; height:74px; border-radius:50%; font-size:30px;
+          display:flex; flex-direction:column; align-items:center;
+          justify-content:center; background:#2e1c33; border:2px solid #6b4560; }
+  .node small { font-size:10px; color:#c4a68f; }
+  .node.open { border-color:#ffd166; cursor:pointer; box-shadow:0 0 12px #ffd16655; }
+  .node.done { opacity:.4; }
+  .center { text-align:center; }
+  .big { font-size:44px; color:#ffb066; margin:60px 0 10px; }
 </style>
 </head>
 <body>
-<h1>🏮 LANTERN MAZE</h1>
-<p class="sub">Your lantern lights only what you have walked. Reach the green door.</p>
-<div id="wrap">
-  <canvas id="cv" width="620" height="620"></canvas>
-  <div id="side">
-    <h2>Minimap — explored</h2>
-    <canvas id="mini" width="184" height="184"></canvas>
-    <div class="stat"><span>⏱ Time</span><span id="time">0:00.0</span></div>
-    <div class="stat"><span>👣 Steps</span><span id="steps">0</span></div>
-    <div class="stat"><span>💎 Gems</span><span id="gems">0 / 5</span></div>
-    <div class="stat"><span>🗺 Explored</span><span id="seen">0%</span></div>
-    <div class="stat"><span>🏆 Best</span><span id="best">—</span></div>
-    <p id="msg">Press Start, then walk with arrow keys, WASD, or click a corridor.</p>
-    <div>
-      <button data-size="13">Small</button>
-      <button data-size="19" class="on">Medium</button>
-      <button data-size="25">Large</button>
-    </div>
-    <div>
-      <button id="start">▶ Start / Restart (R)</button>
-      <button id="pause">⏸ Pause (P)</button>
-    </div>
-    <p class="keys">Arrows / WASD move · click a lit corridor to pathfind there ·
-       R new maze · P pause · collect 5 gems for a time bonus.</p>
-  </div>
-</div>
+<h1>🔥 EMBER DECK</h1>
+<p class="sub">Climb eight rooms. Build a deck from the ashes. Kill the Cinder King.</p>
+<div id="board"></div>
 <script>
 "use strict";
-const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
-const mini = document.getElementById("mini"), mctx = mini.getContext("2d");
-let N = 19, walls = [], seen = [], gems = new Set();
-let px = 0, py = 0, steps = 0, got = 0, t0 = 0, elapsed = 0;
-let state = "title", timer = null, pathQueue = [];
+const board = document.getElementById("board");
+const CARDS = {
+  strike:  {name:"Strike",  cost:1, kind:"Attack", text:"Deal 6 damage.", dmg:6},
+  heavy:   {name:"Cleave",  cost:2, kind:"Attack", text:"Deal 11 damage.", dmg:11},
+  guard:   {name:"Guard",   cost:1, kind:"Skill",  text:"Gain 7 block.", block:7},
+  wall:    {name:"Bulwark", cost:2, kind:"Skill",  text:"Gain 14 block.", block:14},
+  ember:   {name:"Ember",   cost:0, kind:"Attack", text:"Deal 3 damage. Draw 1.", dmg:3, draw:1},
+  surge:   {name:"Surge",   cost:1, kind:"Skill",  text:"Gain 2 energy. Draw 1.", energy:2, draw:1},
+  drain:   {name:"Leech",   cost:1, kind:"Attack", text:"Deal 4 damage. Heal 3.", dmg:4, heal:3},
+  venom:   {name:"Venom",   cost:1, kind:"Attack", text:"Deal 2 damage. Apply 4 poison.", dmg:2, poison:4},
+  rally:   {name:"Rally",   cost:0, kind:"Skill",  text:"Draw 2 cards.", draw:2},
+  execute: {name:"Execute", cost:2, kind:"Attack", text:"Deal 8 damage, doubled under half health.", dmg:8, exec:true},
+};
+const FOES = [
+  {name:"Ash Imp", face:"👺", hp:26, hits:[5,7,4]},
+  {name:"Cinder Hound", face:"🐺", hp:34, hits:[8,5,9]},
+  {name:"Smoke Witch", face:"🧙", hp:40, hits:[6,11,6]},
+  {name:"Grave Knight", face:"💀", hp:52, hits:[10,7,13]},
+  {name:"Cinder King", face:"👑", hp:86, hits:[13,9,17]},
+];
+let S;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) {
+  const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function rng(seed) { let s = seed >>> 0; return () =>
-  ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-
-function build(seed) {
-  const rand = rng(seed);
-  walls = Array.from({length: N}, () =>
-    Array.from({length: N}, () => ({n:1, e:1, s:1, w:1, v:0})));
-  const stack = [[0, 0]]; walls[0][0].v = 1;
-  const dirs = [[0,-1,"n","s"],[1,0,"e","w"],[0,1,"s","n"],[-1,0,"w","e"]];
-  while (stack.length) {
-    const [x, y] = stack[stack.length - 1];
-    const opts = dirs.filter(([dx, dy]) => {
-      const nx = x + dx, ny = y + dy;
-      return nx >= 0 && ny >= 0 && nx < N && ny < N && !walls[ny][nx].v;
-    });
-    if (!opts.length) { stack.pop(); continue; }
-    const [dx, dy, a, b] = opts[(rand() * opts.length) | 0];
-    walls[y][x][a] = 0; walls[y + dy][x + dx][b] = 0;
-    walls[y + dy][x + dx].v = 1; stack.push([x + dx, y + dy]);
-  }
-  // Knock out a few extra walls so loops reward exploration.
-  for (let i = 0; i < N; i++) {
-    const x = 1 + ((rand() * (N - 2)) | 0), y = 1 + ((rand() * (N - 2)) | 0);
-    if (rand() < 0.5) { walls[y][x].e = 0; walls[y][x + 1].w = 0; }
-    else { walls[y][x].s = 0; walls[y + 1][x].n = 0; }
-  }
-  gems = new Set();
-  while (gems.size < 5) {
-    const x = (rand() * N) | 0, y = (rand() * N) | 0;
-    if ((x || y) && !(x === N - 1 && y === N - 1)) gems.add(x + "," + y);
-  }
-  seen = Array.from({length: N}, () => Array(N).fill(0));
-  px = 0; py = 0; steps = 0; got = 0; elapsed = 0; pathQueue = [];
-  reveal();
+function newRun() {
+  S = { hp: 64, maxHp: 64, gold: 40, room: 0, screen: "map",
+        deck: shuffle(["strike","strike","strike","strike","guard","guard",
+                       "guard","ember","rally","heavy"]),
+        rooms: ["fight","fight","rest","fight","elite","shop","fight","boss"],
+        msg: "Choose the glowing room. Every run ends at the Cinder King." };
+  render();
 }
-
-function reveal() {
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    const x = px + dx, y = py + dy;
-    if (x >= 0 && y >= 0 && x < N && y < N) seen[y][x] = 1;
-  }
-}
-
-function fmt(ms) {
-  const s = ms / 1000;
-  return ((s / 60) | 0) + ":" + String((s % 60).toFixed(1)).padStart(4, "0");
-}
-
-function draw() {
-  const cell = cv.width / N;
-  ctx.fillStyle = "#101927"; ctx.fillRect(0, 0, cv.width, cv.height);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const X = x * cell, Y = y * cell;
-    if (seen[y][x]) {
-      const d = Math.hypot(x - px, y - py);
-      ctx.fillStyle = d < 1.5 ? "#31435c" : "#24334a";
-      ctx.fillRect(X, Y, cell, cell);
-    }
-    if (x === N - 1 && y === N - 1) {
-      ctx.fillStyle = "#2e9e5b"; ctx.fillRect(X + 3, Y + 3, cell - 6, cell - 6);
-      ctx.fillStyle = "#eaffef"; ctx.font = "bold " + (cell * 0.55) + "px Georgia";
-      ctx.textAlign = "center"; ctx.fillText("EXIT", X + cell / 2, Y + cell * 0.68);
-    }
-    if (gems.has(x + "," + y) && seen[y][x]) {
-      ctx.fillStyle = "#6ee7ff"; ctx.beginPath();
-      ctx.moveTo(X + cell / 2, Y + cell * 0.2);
-      ctx.lineTo(X + cell * 0.78, Y + cell / 2);
-      ctx.lineTo(X + cell / 2, Y + cell * 0.8);
-      ctx.lineTo(X + cell * 0.22, Y + cell / 2);
-      ctx.closePath(); ctx.fill();
-    }
-    if (!seen[y][x]) continue;
-    ctx.strokeStyle = "#c9a45c"; ctx.lineWidth = Math.max(2, cell * 0.11);
-    ctx.beginPath();
-    const w = walls[y][x];
-    if (w.n) { ctx.moveTo(X, Y); ctx.lineTo(X + cell, Y); }
-    if (w.s) { ctx.moveTo(X, Y + cell); ctx.lineTo(X + cell, Y + cell); }
-    if (w.w) { ctx.moveTo(X, Y); ctx.lineTo(X, Y + cell); }
-    if (w.e) { ctx.moveTo(X + cell, Y); ctx.lineTo(X + cell, Y + cell); }
-    ctx.stroke();
-  }
-  // Lantern glow + player.
-  const cx = (px + 0.5) * cell, cy = (py + 0.5) * cell;
-  const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, cell * 2.4);
-  glow.addColorStop(0, "rgba(255,205,110,0.55)");
-  glow.addColorStop(1, "rgba(255,205,110,0)");
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = "#ffd98a"; ctx.beginPath();
-  ctx.arc(cx, cy, cell * 0.3, 0, 7); ctx.fill();
-  ctx.fillStyle = "#5a3d10"; ctx.beginPath();
-  ctx.arc(cx - cell * 0.1, cy - cell * 0.06, cell * 0.05, 0, 7);
-  ctx.arc(cx + cell * 0.1, cy - cell * 0.06, cell * 0.05, 0, 7); ctx.fill();
-  drawMini(cell);
-  if (state !== "play") overlay();
-  hud();
-}
-
-function drawMini() {
-  const c = mini.width / N;
-  mctx.fillStyle = "#0d1420"; mctx.fillRect(0, 0, mini.width, mini.height);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    if (seen[y][x]) { mctx.fillStyle = "#3d5878";
-      mctx.fillRect(x * c, y * c, c, c); }
-  }
-  mctx.fillStyle = "#2e9e5b";
-  mctx.fillRect((N - 1) * c, (N - 1) * c, c, c);
-  mctx.fillStyle = "#ffd98a"; mctx.beginPath();
-  mctx.arc((px + 0.5) * c, (py + 0.5) * c, Math.max(2.5, c * 0.4), 0, 7);
-  mctx.fill();
-}
-
-function overlay() {
-  ctx.fillStyle = "rgba(8,12,20,0.78)";
-  ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.textAlign = "center"; ctx.fillStyle = "#ffd98a";
-  ctx.font = "bold 44px Georgia";
-  const lines = state === "title"
-    ? ["🏮 LANTERN MAZE", "Find the green EXIT door.",
-       "Your map fills in as you walk.", "Press Start or hit R."]
-    : state === "win"
-    ? ["🎉 YOU ESCAPED!", "Time " + fmt(elapsed) + " · " + steps + " steps",
-       "Gems " + got + " / 5" + (got === 5 ? " — flawless!" : ""),
-       "Press R for a new maze."]
-    : ["⏸ PAUSED", "Press P to keep walking."];
-  lines.forEach((t, i) => {
-    ctx.font = i === 0 ? "bold 44px Georgia" : "22px Georgia";
-    ctx.fillStyle = i === 0 ? "#ffd98a" : "#e8eef7";
-    ctx.fillText(t, cv.width / 2, 240 + i * 52);
-  });
-}
-
 function hud() {
-  document.getElementById("time").textContent = fmt(elapsed);
-  document.getElementById("steps").textContent = steps;
-  document.getElementById("gems").textContent = got + " / 5";
-  let n = 0; seen.forEach(r => r.forEach(v => n += v));
-  document.getElementById("seen").textContent =
-    Math.round(100 * n / (N * N)) + "%";
-  const best = localStorage.getItem("lantern-best-" + N);
-  document.getElementById("best").textContent = best ? fmt(+best) : "—";
+  return `<div id="hud"><span>❤️ <b>${S.hp}/${S.maxHp}</b></span>
+    <span>🃏 Deck <b>${S.deck.length}</b></span>
+    <span>🪙 <b>${S.gold}</b></span>
+    <span>🚪 Room <b>${Math.min(S.room + 1, 8)}/8</b></span>
+    <span style="margin-left:auto">Keys 1–5 play · E end turn · R restart</span></div>`;
 }
-
-function say(t) { document.getElementById("msg").textContent = t; }
-
-function move(dx, dy) {
-  if (state !== "play") return;
-  const w = walls[py][px];
-  if ((dx === 1 && w.e) || (dx === -1 && w.w) ||
-      (dy === 1 && w.s) || (dy === -1 && w.n)) { say("A wall. The lantern flickers."); return; }
-  px += dx; py += dy; steps++; reveal();
-  if (gems.delete(px + "," + py)) { got++; say("💎 Gem " + got + " of 5!"); }
-  if (px === N - 1 && py === N - 1) win();
-  draw();
+function render() {
+  if (S.screen === "title") return title();
+  if (S.screen === "map") return map();
+  if (S.screen === "fight") return fight();
+  if (S.screen === "reward") return reward();
+  if (S.screen === "rest") return rest();
+  if (S.screen === "shop") return shop();
+  if (S.screen === "over") return over();
 }
-
-function win() {
-  state = "win"; clearInterval(timer);
-  const key = "lantern-best-" + N, old = localStorage.getItem(key);
-  if (!old || elapsed < +old) localStorage.setItem(key, elapsed);
-  say("Out! " + fmt(elapsed) + " in " + steps + " steps.");
+function title() {
+  board.innerHTML = `<div class="center"><div class="big">🔥 EMBER DECK</div>
+    <p>Eight rooms, one deck you build as you bleed.<br>
+    Read enemy intents, spend energy wisely, and draft a card after every fight.</p>
+    <p>🗺 map of rooms · 🃏 hand &amp; energy · 👹 telegraphed intents · 👑 a boss</p>
+    <button onclick="newRun()">▶ Begin the climb</button></div>`;
 }
-
-function start() {
-  build((Math.random() * 1e9) | 0);
-  state = "play"; t0 = performance.now(); elapsed = 0;
-  clearInterval(timer);
-  timer = setInterval(() => {
-    if (state === "play") { elapsed = performance.now() - t0; hud(); }
-  }, 100);
-  say("The door is south-east. Trust the minimap.");
-  draw();
+const ICON = {fight:["⚔️","Fight"], elite:["💀","Elite"], rest:["🏕️","Rest"],
+              shop:["🛒","Shop"], boss:["👑","Boss"]};
+function map() {
+  const cols = S.rooms.map((r, i) => `<div class="col"><div
+    class="node ${i === S.room ? "open" : i < S.room ? "done" : ""}"
+    ${i === S.room ? `onclick="enter()"` : ""}>${ICON[r][0]}
+    <small>${ICON[r][1]}</small></div></div>`).join("<div style='align-self:center'>➜</div>");
+  board.innerHTML = hud() + `<div class="map">${cols}</div>
+    <p id="msg">${S.msg}</p><div class="center">
+    <button onclick="enter()">Enter room ${S.room + 1}: ${ICON[S.rooms[S.room]][1]}</button></div>`;
 }
-
-function route(tx, ty) {
-  const prev = new Map([[px + "," + py, null]]), q = [[px, py]];
-  const dirs = [[0,-1,"n"],[1,0,"e"],[0,1,"s"],[-1,0,"w"]];
-  while (q.length) {
-    const [x, y] = q.shift();
-    if (x === tx && y === ty) break;
-    for (const [dx, dy, k] of dirs) {
-      const nx = x + dx, ny = y + dy, id = nx + "," + ny;
-      if (walls[y][x][k] || prev.has(id)) continue;
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
-      prev.set(id, [x, y]); q.push([nx, ny]);
-    }
+function enter() {
+  const r = S.rooms[S.room];
+  if (r === "rest") { S.screen = "rest"; }
+  else if (r === "shop") { S.screen = "shop"; S.offers = offers(); }
+  else startFight(r);
+  render();
+}
+function offers() {
+  return shuffle(Object.keys(CARDS)).slice(0, 3)
+    .map(id => ({id, price: 30 + CARDS[id].cost * 18}));
+}
+function startFight(kind) {
+  const tier = kind === "boss" ? 4 : kind === "elite" ? 3 : Math.min(2, S.room >> 1);
+  const base = FOES[tier];
+  const count = kind === "fight" && S.room >= 3 ? 2 : 1;
+  S.foes = Array.from({length: count}, (_, i) => ({
+    ...FOES[Math.max(0, tier - (i ? 1 : 0))],
+    hp: FOES[Math.max(0, tier - (i ? 1 : 0))].hp + S.room * 2,
+    maxHp: FOES[Math.max(0, tier - (i ? 1 : 0))].hp + S.room * 2,
+    poison: 0, turn: 0 }));
+  S.drawPile = shuffle([...S.deck]); S.discard = []; S.hand = [];
+  S.energy = 3; S.block = 0; S.target = 0; S.screen = "fight";
+  S.msg = kind === "boss" ? "The Cinder King rises. End him."
+        : "Click an enemy to target it, then play cards (keys 1–5).";
+  drawCards(5);
+}
+function drawCards(n) {
+  for (let i = 0; i < n; i++) {
+    if (!S.drawPile.length) { S.drawPile = shuffle(S.discard); S.discard = []; }
+    if (S.drawPile.length && S.hand.length < 8) S.hand.push(S.drawPile.pop());
   }
-  if (!prev.has(tx + "," + ty)) return;
-  const path = []; let cur = [tx, ty];
-  while (cur && !(cur[0] === px && cur[1] === py)) {
-    path.unshift(cur); cur = prev.get(cur[0] + "," + cur[1]);
-  }
-  pathQueue = path;
-  const step = () => {
-    if (!pathQueue.length || state !== "play") return;
-    const [nx, ny] = pathQueue.shift();
-    move(nx - px, ny - py);
-    if (pathQueue.length) setTimeout(step, 90);
-  };
-  step();
 }
-
+function intent(f) { return f.hits[f.turn % f.hits.length]; }
+function fight() {
+  const foes = S.foes.map((f, i) => `<div class="foe ${i === S.target ? "sel" : ""}"
+      onclick="S.target=${i};render()">
+      <div class="face">${f.face}</div><b>${f.name}</b>
+      <div class="intent">⚔️ intends ${intent(f)} damage</div>
+      ${f.poison ? `<div class="intent">☠️ poison ${f.poison}</div>` : ""}
+      <div class="bar"><i style="width:${100 * f.hp / f.maxHp}%"></i></div>
+      <div>${f.hp} / ${f.maxHp} HP</div></div>`).join("");
+  const hand = S.hand.map((id, i) => { const c = CARDS[id]; return `
+    <div class="card ${c.cost > S.energy ? "cant" : ""}" onclick="play(${i})">
+      <div class="cost">${c.cost}</div><h3>${c.name}</h3>
+      <div class="kind">${c.kind}</div><p>${c.text}</p>
+      <div class="key">[${i + 1}]</div></div>`; }).join("");
+  board.innerHTML = hud() + `<div class="foes">${foes}</div>
+    <p id="msg">${S.msg}</p>
+    <div class="center" style="font-family:monospace;font-size:18px">
+      ⚡ Energy <b>${S.energy}/3</b> &nbsp; 🛡️ Block <b>${S.block}</b> &nbsp;
+      🃏 Draw ${S.drawPile.length} · Discard ${S.discard.length} &nbsp;
+      <button onclick="endTurn()">End turn (E) ▶</button></div>
+    <div id="hand">${hand || "<p>No cards left — end the turn.</p>"}</div>`;
+}
+function play(i) {
+  if (S.screen !== "fight" || !S.foes.length) return;
+  const id = S.hand[i], c = CARDS[id];
+  if (!c || c.cost > S.energy) { S.msg = "Not enough energy."; return render(); }
+  const foe = S.foes[S.target] || S.foes[0];
+  S.energy -= c.cost; S.hand.splice(i, 1); S.discard.push(id);
+  if (c.dmg) foe.hp -= c.exec && foe.hp * 2 < foe.maxHp ? c.dmg * 2 : c.dmg;
+  if (c.poison) foe.poison += c.poison;
+  if (c.block) S.block += c.block;
+  if (c.heal) S.hp = Math.min(S.maxHp, S.hp + c.heal);
+  if (c.energy) S.energy += c.energy;
+  if (c.draw) drawCards(c.draw);
+  S.msg = `${c.name}! ${foe.name} at ${Math.max(0, foe.hp)} HP.`;
+  S.foes = S.foes.filter(f => f.hp > 0);
+  if (S.target >= S.foes.length) S.target = 0;
+  if (!S.foes.length) return winFight();
+  render();
+}
+function endTurn() {
+  S.discard.push(...S.hand); S.hand = [];
+  let taken = 0;
+  for (const f of S.foes) {
+    if (f.poison) { f.hp -= f.poison; f.poison = Math.max(0, f.poison - 1); }
+    if (f.hp <= 0) continue;
+    const hit = Math.max(0, intent(f) - S.block);
+    S.block = Math.max(0, S.block - intent(f));
+    S.hp -= hit; taken += hit; f.turn++;
+  }
+  S.foes = S.foes.filter(f => f.hp > 0);
+  if (S.hp <= 0) { S.hp = 0; S.screen = "over"; S.won = false; return render(); }
+  if (!S.foes.length) return winFight();
+  S.energy = 3; S.block = 0; drawCards(5);
+  S.msg = taken ? `You take ${taken} damage. Your move.` : "Block held. Your move.";
+  render();
+}
+function winFight() {
+  const kind = S.rooms[S.room];
+  if (kind === "boss") { S.screen = "over"; S.won = true; return render(); }
+  S.gold += kind === "elite" ? 45 : 25;
+  S.reward = shuffle(Object.keys(CARDS)).slice(0, 3);
+  S.screen = "reward"; render();
+}
+function cardHtml(id, click) { const c = CARDS[id]; return `
+  <div class="card" onclick="${click}"><div class="cost">${c.cost}</div>
+  <h3>${c.name}</h3><div class="kind">${c.kind}</div><p>${c.text}</p></div>`; }
+function reward() {
+  board.innerHTML = hud() + `<div class="center"><div class="big">🏆 Room cleared!</div>
+    <p>Draft one card into your deck (or skip to keep it lean).</p>
+    <div id="hand">${S.reward.map(id => cardHtml(id, `draft('${id}')`)).join("")}</div>
+    <button onclick="advance()">Skip reward ▶</button></div>`;
+}
+function draft(id) { S.deck.push(id); S.msg = CARDS[id].name + " added to your deck."; advance(); }
+function advance() { S.room++; S.screen = "map"; render(); }
+function rest() {
+  board.innerHTML = hud() + `<div class="center"><div class="big">🏕️ Campfire</div>
+    <p>Heal 18 HP, or sharpen: permanently add a Cleave to your deck.</p>
+    <button onclick="S.hp=Math.min(S.maxHp,S.hp+18);S.msg='Rested.';advance()">❤️ Heal 18</button>
+    <button onclick="S.deck.push('heavy');S.msg='Cleave added.';advance()">⚔️ Add Cleave</button></div>`;
+}
+function shop() {
+  board.innerHTML = hud() + `<div class="center"><div class="big">🛒 Ash Merchant</div>
+    <p>🪙 ${S.gold} gold. Click a card to buy it.</p>
+    <div id="hand">${S.offers.map((o, i) =>
+      cardHtml(o.id, `buy(${i})`) ).join("")}</div>
+    <p>${S.offers.map(o => CARDS[o.id].name + ": " + o.price + "🪙").join(" · ")}</p>
+    <button onclick="advance()">Leave shop ▶</button></div>`;
+}
+function buy(i) {
+  const o = S.offers[i];
+  if (S.gold < o.price) { S.msg = "Too poor."; return render(); }
+  S.gold -= o.price; S.deck.push(o.id); S.offers.splice(i, 1); render();
+}
+function over() {
+  board.innerHTML = hud() + `<div class="center">
+    <div class="big">${S.won ? "👑 THE CINDER KING FALLS" : "💀 THE EMBER DIES"}</div>
+    <p>${S.won ? `You climbed all 8 rooms with ${S.hp} HP and a ${S.deck.length}-card deck.`
+               : `You fell in room ${S.room + 1} of 8. The deck remembers.`}</p>
+    <button onclick="newRun()">🔥 New run (R)</button></div>`;
+}
 document.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
-  const map = {arrowup:[0,-1], w:[0,-1], arrowdown:[0,1], s:[0,1],
-               arrowleft:[-1,0], a:[-1,0], arrowright:[1,0], d:[1,0]};
-  if (map[k]) { pathQueue = []; move(...map[k]); e.preventDefault(); }
-  else if (k === "r") start();
-  else if (k === "p" && state !== "title" && state !== "win") {
-    if (state === "play") { state = "pause"; elapsed = performance.now() - t0; }
-    else { state = "play"; t0 = performance.now() - elapsed; }
-    draw();
-  }
-});
-cv.addEventListener("click", e => {
-  if (state !== "play") { start(); return; }
-  const r = cv.getBoundingClientRect(), cell = cv.width / N;
-  const tx = ((e.clientX - r.left) / cell) | 0;
-  const ty = ((e.clientY - r.top) / cell) | 0;
-  if (tx >= 0 && ty >= 0 && tx < N && ty < N) route(tx, ty);
-});
-document.getElementById("start").onclick = start;
-document.getElementById("pause").onclick = () =>
-  document.dispatchEvent(new KeyboardEvent("keydown", {key: "p"}));
-document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => {
-  N = +b.dataset.size;
-  document.querySelectorAll("[data-size]").forEach(x =>
-    x.classList.toggle("on", x === b));
-  start();
+  if (k === "r") return newRun();
+  if (!S || S.screen !== "fight") return;
+  if (k === "e") endTurn();
+  const i = parseInt(k, 10) - 1;
+  if (i >= 0 && i < S.hand.length) play(i);
 });
 
-// Screenshot hooks: ?shot=title|play|win&seed=1 renders a fixed scene.
-const q = new URLSearchParams(location.search);
-build(+(q.get("seed") || 7));
-if (q.get("shot") === "play" || q.get("shot") === "win") {
-  state = "play"; elapsed = 83400; steps = 47; got = 2;
-  // Explored cells trace a winding walked route, not a filled block.
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const route = Math.abs(y - (x * 0.75 + Math.sin(x * 0.9) * 2.2));
-    if (x < N * 0.62 && route < 2.6) seen[y][x] = 1;
-    if (y < 3 && x < N * 0.5) seen[y][x] = 1;
-  }
-  px = (N * 0.45) | 0; py = (N * 0.4) | 0; reveal();
-  if (q.get("shot") === "win") {
-    px = N - 1; py = N - 1; got = 5; steps = 96; elapsed = 121300;
-    seen.forEach(r => r.fill(1)); state = "win";
-  }
+// Screenshot hooks: ?shot=title|map|fight|win renders a fixed scene.
+const q = new URLSearchParams(location.search), shot = q.get("shot");
+newRun();
+if (shot === "title") { S.screen = "title"; }
+else if (shot === "fight") {
+  S.room = 3; S.hp = 47; S.gold = 85; startFight("fight");
+  S.hand = ["strike", "venom", "guard", "ember", "execute"];
+  S.energy = 3; S.block = 7; S.foes[0].hp = 19; S.foes[0].poison = 3;
+  S.msg = "Venom ticks for 3. Execute is doubled under half health.";
 }
-draw();
+else if (shot === "win") { S.room = 7; S.hp = 23; S.screen = "over"; S.won = true; }
+else if (shot === "map") { S.room = 2; S.hp = 52; }
+render();
 </script>
 </body>
 </html>
