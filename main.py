@@ -1,18 +1,17 @@
-"""Testimony from the only witness awake at 3 a.m."""
+"""One number for Friday 2026-12-18, one reason, no hedging."""
 
-TESTIMONY = (
-    "3 a.m.: you ate your sister's labelled tiramisu 'so it wouldn't "
-    "expire,' and at breakfast you'll blame Dad — I watched you lick "
-    "the spoon clean."
+CALL = (
+    "$104,850 on Friday 2026-12-18: year-end ETF rebalancing bids into "
+    "thin pre-holiday books while exchange balances keep draining, so "
+    "the last marginal buyer sets the print."
 )
 
 
-def testify() -> str:
-    assert len(TESTIMONY) <= 160, "the light gets 160 characters"
-    for required in ("tiramisu", "expire", "blame Dad"):
-        assert required in TESTIMONY, f"missing beat: {required}"
-    return TESTIMONY
+def forecast() -> str:
+    # Exactly one dollar figure, so the call is checkable on the day.
+    assert CALL.count("$") == 1 and "\n" not in CALL
+    return CALL
 
 
 if __name__ == "__main__":
-    print(testify())
+    print(forecast())
