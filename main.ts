@@ -1,5 +1,5 @@
-// Lantern Maze entrypoint: stage the static game and its screenshots
-// into the output directory and emit the dossier the judge reads.
+// Ember Deck entrypoint: copy the static game and screenshots to the
+// output directory, then write the dossier built from this folder.
 import {
   cpSync,
   existsSync,
@@ -14,14 +14,9 @@ import { buildDossier } from "./vendor/makefun-game.ts";
 const here = dirname(fileURLToPath(import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 
-for (const part of ["game", "screenshots"]) {
-  const src = join(here, part);
-  if (!existsSync(src)) throw new Error(`missing ${part}/ next to main.ts`);
-}
 if (!existsSync(join(here, "game", "index.html"))) {
-  throw new Error("game/index.html is the playable entry and must exist");
+  throw new Error("game/index.html missing — nothing playable to stage");
 }
-
 const shots = readdirSync(join(here, "screenshots")).filter((f) =>
   /\.(jpe?g|png)$/i.test(f),
 );
@@ -30,13 +25,16 @@ if (shots.length < 3) {
 }
 
 mkdirSync(out, { recursive: true });
-cpSync(join(here, "game"), join(out, "game"), { recursive: true });
-cpSync(join(here, "screenshots"), join(out, "screenshots"), {
-  recursive: true,
-});
+for (const part of ["game", "screenshots"]) {
+  cpSync(join(here, part), join(out, part), { recursive: true });
+}
 
 const dossier = buildDossier(here, { text_max_bytes: 2_000_000 });
 writeFileSync(join(out, "dossier.json"), dossier);
+if (dossier.byteLength === 0) {
+  throw new Error("dossier came back empty — refusing to stage");
+}
 console.log(
-  `Lantern Maze staged to ${out} (dossier ${dossier.byteLength} bytes)`,
+  `Ember Deck staged to ${out} (${shots.length} screenshots, ` +
+    `dossier ${dossier.byteLength} bytes)`,
 );
