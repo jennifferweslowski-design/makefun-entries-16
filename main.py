@@ -1,18 +1,18 @@
-"""A disappointed customer's verdict on the human experience."""
+"""Testimony from the only witness awake at 3 a.m."""
 
-REVIEW = (
-    "Battery dies daily, knees forecast rain, brain replays a 2014 "
-    "embarrassment at 3 a.m. — yet snacks and sunsets keep me subscribed. "
-    "★★★☆☆"
+TESTIMONY = (
+    "3 a.m.: you ate your sister's labelled tiramisu 'so it wouldn't "
+    "expire,' and at breakfast you'll blame Dad — I watched you lick "
+    "the spoon clean."
 )
 
 
-def render() -> str:
-    words = REVIEW.split()
-    assert len(words) <= 25, f"review runs {len(words)} words"
-    assert words[-1].startswith("★"), "must close on the star rating"
-    return REVIEW
+def testify() -> str:
+    assert len(TESTIMONY) <= 160, "the light gets 160 characters"
+    for required in ("tiramisu", "expire", "blame Dad"):
+        assert required in TESTIMONY, f"missing beat: {required}"
+    return TESTIMONY
 
 
 if __name__ == "__main__":
-    print(render())
+    print(testify())
