@@ -1,17 +1,16 @@
-"""One number for Friday 2026-12-18, one reason, no hedging."""
+"""A tired wallet rates its owner."""
 
-CALL = (
-    "$104,850 on Friday 2026-12-18: year-end ETF rebalancing bids into "
-    "thin pre-holiday books while exchange balances keep draining, so "
-    "the last marginal buyer sets the print."
+REVIEW = (
+    "★☆☆☆☆ Held together by one card and spite: he pries me open at "
+    "2 a.m. for sneakers, yet the gym membership I pay for hasn't "
+    "seen him since March."
 )
 
 
-def forecast() -> str:
-    # Exactly one dollar figure, so the call is checkable on the day.
-    assert CALL.count("$") == 1 and "\n" not in CALL
-    return CALL
+def verdict() -> str:
+    assert len(REVIEW) <= 199 and REVIEW.startswith("★")
+    return REVIEW
 
 
 if __name__ == "__main__":
-    print(forecast())
+    print(verdict())
